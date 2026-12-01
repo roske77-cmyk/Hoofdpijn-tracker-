@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17243a">
+<title>Hoofdpijn Tracker</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17243a;--muted:#697586;--green:#249765;--amber:#c58b18;--red:#cf4848;--line:#e4e8ee;--blue:#315d9b}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#17243a;color:white;padding:22px 18px 18px;position:sticky;top:0;z-index:5}
+header h1{font-size:22px;margin:0} header p{margin:4px 0 0;color:#cbd5e1;font-size:13px}
+main{max-width:680px;margin:auto;padding:16px 14px 100px}
+.nav{display:flex;gap:8px;margin:0 0 16px}.nav button{flex:1;background:#e6ebf2;color:#34445c;padding:11px 6px;border-radius:12px;font-size:14px}.nav button.active{background:#17243a;color:white}
+button{border:0;border-radius:13px;padding:13px 15px;font:inherit;font-weight:650;cursor:pointer}
+button:focus,input:focus,select:focus{outline:3px solid #9bb9e7;outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #17243a08}
+.center{text-align:center}.muted{color:var(--muted)}.small{font-size:12px}.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.count{border-radius:14px;padding:13px 6px;text-align:center}.count strong{display:block;font-size:30px;line-height:1.2}.count span{font-size:13px;font-weight:650}
+.mild{background:#e8f5ee;color:#176b46}.moderate{background:#fff4d9;color:#875d0a}.severe{background:#fdeaea;color:#a52e2e}
+.total{background:#edf1f7;border-radius:14px;padding:15px;text-align:center;margin-top:10px}.total strong{display:block;font-size:34px}
+.record{display:grid;gap:10px}.record button{min-height:62px;color:white;font-size:17px}.record .mildbtn{background:var(--green)}.record .moderatebtn{background:var(--amber)}.record .severebtn{background:var(--red)}
+.section-title{font-size:17px;margin:2px 0 12px}.entry{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}.dot{width:11px;height:11px;border-radius:50%;flex:none}.entry-main{min-width:0;flex:1}.entry-main strong{display:block}.entry-main small{color:var(--muted)}.entry-actions{display:flex;gap:6px}.entry-actions button{padding:8px 10px;background:#edf1f6;color:#34445c;font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px}.toolbar button,.secondary{background:#e9eef5;color:#2d405b}.danger{background:#fdeaea!important;color:#a52e2e!important}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cfd7e2;border-radius:11px;background:white;color:var(--ink);font:inherit}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.monthbar{display:flex;gap:8px;align-items:center}.monthbar>*{flex:1}
+.barrow{display:grid;grid-template-columns:76px 1fr 34px;gap:8px;align-items:center;margin:10px 0;font-size:13px}.bar{height:13px;background:#edf0f4;border-radius:20px;overflow:hidden}.bar>i{display:block;height:100%;border-radius:20px}
+.hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:22px 8px}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:8px}
+dialog{border:0;border-radius:18px;padding:20px;width:min(92vw,440px);box-shadow:0 18px 60px #0004}dialog::backdrop{background:#10182788}dialog h2{margin-top:0}
+@media(min-width:560px){.record{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>Hoofdpijn Tracker</h1><p>Jouw persoonlijke hoofdpijndagboek</p></header>
+<main>
+<div class="nav">
+<button class="active" data-tab="home">Start</button>
+<button data-tab="log">Logboek</button>
+<button data-tab="stats">Overzichten</button>
+<button data-tab="backup">Back-up</button>
+</div>
+
+<section id="home">
+<div class="card">
+<h2 class="section-title">Totaaloverzicht</h2>
+<div class="counts">
+<div class="count mild"><strong id="mildCount">0</strong><span>Mild</span></div>
+<div class="count moderate"><strong id="moderateCount">0</strong><span>Matig</span></div>
+<div class="count severe"><strong id="severeCount">0</strong><span>Ernstig</span></div>
+</div>
+<div class="total"><span class="muted small">TOTAAL AANTAL REGISTRATIES</span><strong id="totalCount">0</strong></div>
+</div>
+<div class="card">
+<h2 class="section-title">Registreer hoofdpijn</h2>
+<p class="muted small">Tik op de juiste knop. Datum en tijd worden automatisch vastgelegd.</p>
+<div class="record">
+<button class="mildbtn" data-add="mild">+ MILDE HOOFDPIJN</button>
+<button class="moderatebtn" data-add="moderate">+ MATIGE HOOFDPIJN</button>
+<button class="severebtn" data-add="severe">+ ERNSTIGE HOOFDPIJN</button>
+</div>
+<p id="feedback" class="muted small center" aria-live="polite"></p>
+</div>
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 class="section-title">Laatste registraties</h2><button class="secondary" data-go="log">Alles bekijken</button></div>
+<div id="recent"></div>
+</div>
+</section>
+
+<section id="log" class="hidden">
+<div class="card">
+<h2 class="section-title">Logboek</h2>
+<div class="formgrid">
+<div><label for="filterFrom">Vanaf datum</label><input type="date" id="filterFrom"></div>
+<div><label for="filterTo">Tot en met</label><input type="date" id="filterTo"></div>
+</div>
+<div class="toolbar" style="margin-top:10px"><button class="secondary" id="clearFilters">Wis filters</button><span id="logCount" class="muted small" style="align-self:center"></span></div>
+<div id="entries"></div>
+</div>
+</section>
+
+<section id="stats" class="hidden">
+<div class="card">
+<h2 class="section-title">Maandoverzicht</h2>
+<div class="monthbar"><button class="secondary" id="prevMonth" aria-label="Vorige maand">‹</button><strong id="monthLabel" class="center"></strong><button class="secondary" id="nextMonth" aria-label="Volgende maand">›</button></div>
+<div id="monthStats" style="margin-top:14px"></div>
+<h3 class="section-title" style="margin-top:20px">Per dag</h3><div id="dailyStats"></div>
+</div>
+<div class="card">
+<h2 class="section-title">Jaaroverzicht</h2>
+<label for="yearSelect">Kies een jaar</label><select id="yearSelect"></select>
+<div id="yearStats" style="margin-top:14px"></div>
+</div>
+</section>
+
+<section id="backup" class="hidden">
+<div class="card">
+<h2 class="section-title">Back-up en export</h2>
+<p class="muted">Bewaar regelmatig een reservekopie op een veilige plek. De app bewaart registraties lokaal in deze browser op je telefoon.</p>
+<div class="toolbar">
+<button id="backupJson">Maak reservekopie</button>
+<button id="exportCsv" class="secondary">Exporteer Excel/CSV</button>
+<button id="printPdf" class="secondary">Maak PDF</button>
+</div>
+<label for="restoreFile">Zet een reservekopie terug</label><input id="restoreFile" type="file" accept=".json,application/json">
+<p class="small muted">Bij terugzetten worden de huidige registraties vervangen door de inhoud van de reservekopie.</p>
+</div>
+<div class="card">
+<h2 class="section-title">Gegevens en privacy</h2>
+<p class="muted small">Geen account, geen advertenties en geen gegevens die naar een server worden verstuurd. Verwijder je browsergegevens niet zonder eerst een reservekopie te maken.</p>
+<button id="deleteAll" class="danger">Verwijder alle registraties</button>
+</div>
+</section>
+<footer>Hoofdpijn Tracker · gegevens blijven op dit apparaat</footer>
+</main>
+
+<dialog id="editDialog">
+<h2>Registratie aanpassen</h2>
+<input type="hidden" id="editId">
+<label for="editSeverity">Ernst</label><select id="editSeverity"><option value="mild">Mild</option><option value="moderate">Matig</option><option value="severe">Ernstig</option></select>
+<label for="editMedication">Medicatie / behandeling</label>
+<select id="editMedication"><option value="">Niet ingevuld</option><option value="Zuurstof">Zuurstof</option><option value="Sumatriptan neusspray">Sumatriptan neusspray</option><option value="Sumatriptan injectie">Sumatriptan injectie</option><option value="Andere medicatie">Andere medicatie</option><option value="Geen medicatie">Geen medicatie</option></select>
+<label for="editNote">Opmerking (optioneel)</label>
+<textarea id="editNote" rows="3" placeholder="Bijvoorbeeld: wakker geworden, duur van de aanval, effect van behandeling..."></textarea>
+<div class="formgrid">
+<div><label for="editDate">Datum</label><input type="date" id="editDate" required></div>
+<div><label for="editTime">Tijd</label><input type="time" id="editTime" required></div>
+</div>
+<div class="toolbar" style="margin-top:18px"><button id="saveEdit">Opslaan</button><button id="cancelEdit" class="secondary">Annuleren</button><button id="deleteEntry" class="danger">Verwijderen</button></div>
+</dialog>
+
+<script>
+(function(){
+'use strict';
+const KEY='hoofdpijn-tracker-v1';
+const names={mild:'Mild',moderate:'Matig',severe:'Ernstig'};
+const colors={mild:'#249765',moderate:'#c58b18',severe:'#cf4848'};
+let entries=[];
+let shownMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+let shownYear=new Date().getFullYear();
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const datePart=iso=>iso.slice(0,10);
+const timePart=iso=>iso.slice(11,16);
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');entries=Array.isArray(x)?x.filter(valid):[]}catch(e){entries=[]}}
+function valid(x){return x&&typeof x.id==='string'&&['mild','moderate','severe'].includes(x.severity)&&typeof x.datetime==='string'&&!isNaN(new Date(x.datetime).getTime())}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(entries));return true}catch(e){alert('Opslaan is niet gelukt. Maak zo snel mogelijk een reservekopie.');return false}}
+function sorted(){return [...entries].sort((a,b)=>b.datetime.localeCompare(a.datetime))}
+function fmtDate(iso){return new Date(iso).toLocaleDateString('nl-NL',{day:'2-digit',month:'2-digit',year:'numeric'})}
+function fmtLong(d){return d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
+function counts(list){return {mild:list.filter(x=>x.severity==='mild').length,moderate:list.filter(x=>x.severity==='moderate').length,severe:list.filter(x=>x.severity==='severe').length,total:list.length}}
+function updateCounts(){const c=counts(entries);$('mildCount').textContent=c.mild;$('moderateCount').textContent=c.moderate;$('severeCount').textContent=c.severe;$('totalCount').textContent=c.total}
+function entryNode(x){const el=document.createElement('div');el.className='entry';const dot=document.createElement('i');dot.className='dot';dot.style.background=colors[x.severity];const main=document.createElement('div');main.className='entry-main';const strong=document.createElement('strong');strong.textContent=names[x.severity];const small=document.createElement('small');small.textContent=fmtDate(x.datetime)+' · '+timePart(x.datetime);main.append(strong,small);
+if(x.medication){const med=document.createElement('small');med.textContent='Behandeling: '+x.medication;main.append(med)}
+if(x.note){const note=document.createElement('small');note.textContent='Notitie: '+x.note;main.append(note)}const actions=document.createElement('div');actions.className='entry-actions';const edit=document.createElement('button');edit.textContent='Bewerk';edit.addEventListener('click',()=>openEdit(x.id));actions.append(edit);el.append(dot,main,actions);return el}
+function renderRecent(){const box=$('recent');box.replaceChildren();const list=sorted().slice(0,5);if(!list.length){box.innerHTML='<div class="empty">Nog geen registraties. Je kunt bovenaan je eerste aanval toevoegen.</div>';return}list.forEach(x=>box.append(entryNode(x)))}
+function renderLog(){const from=$('filterFrom').value,to=$('filterTo').value;let list=sorted().filter(x=>(!from||datePart(x.datetime)>=from)&&(!to||datePart(x.datetime)<=to));$('logCount').textContent=list.length+' registraties';const box=$('entries');box.replaceChildren();if(!list.length){box.innerHTML='<div class="empty">Geen registraties gevonden.</div>';return}list.forEach(x=>box.append(entryNode(x)))}
+function add(severity){const now=new Date();const local=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);const id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());entries.push({id,severity,datetime:local,medication:'',note:''});if(save()){updateCounts();renderRecent();renderLog();$('feedback').textContent=names[severity]+' geregistreerd om '+timePart(local)+'. Je kunt nu medicatie of een opmerking toevoegen.';openEdit(id)}}
+function openEdit(id){const x=entries.find(e=>e.id===id);if(!x)return;$('editId').value=id;$('editSeverity').value=x.severity;$('editDate').value=datePart(x.datetime);$('editTime').value=timePart(x.datetime);$('editMedication').value=x.medication||'';$('editNote').value=x.note||'';$('editDialog').showModal()}
+function closeEdit(){$('editDialog').close()}
+function editSave(){const x=entries.find(e=>e.id===$('editId').value);if(!x)return;const d=$('editDate').value,t=$('editTime').value;if(!d||!t){alert('Vul datum en tijd in.');return}x.severity=$('editSeverity').value;x.datetime=d+'T'+t;x.medication=$('editMedication').value;x.note=$('editNote').value.trim();save();closeEdit();refresh()}
+function deleteOne(){const id=$('editId').value;if(!confirm('Deze registratie verwijderen?'))return;entries=entries.filter(x=>x.id!==id);save();closeEdit();refresh()}
+function refresh(){updateCounts();renderRecent();renderLog();renderStats()}
+function showTab(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='log')renderLog();if(tab==='stats')renderStats();window.scrollTo(0,0)}
+function renderBars(box,list,labels){const c=counts(list);const max=Math.max(c.mild,c.moderate,c.severe,1);box.replaceChildren();[['Mild',c.mild,'#249765'],['Matig',c.moderate,'#c58b18'],['Ernstig',c.severe,'#cf4848']].forEach(([label,n,color])=>{const row=document.createElement('div');row.className='barrow';const l=document.createElement('span');l.textContent=label;const bar=document.createElement('div');bar.className='bar';const i=document.createElement('i');i.style.width=(n/max*100)+'%';i.style.background=color;bar.append(i);const v=document.createElement('strong');v.textContent=n;row.append(l,bar,v);box.append(row)});const total=document.createElement('p');total.className='muted small';total.textContent='Totaal: '+c.total+' registraties';box.append(total)}
+function renderStats(){ $('monthLabel').textContent=fmtLong(shownMonth);const y=shownMonth.getFullYear(),m=shownMonth.getMonth();const ml=entries.filter(x=>{const d=new Date(x.datetime);return d.getFullYear()===y&&d.getMonth()===m});renderBars($('monthStats'),ml);
+const daily=$('dailyStats');daily.replaceChildren();const byDay={};ml.forEach(x=>{const day=datePart(x.datetime);byDay[day]=(byDay[day]||0)+1});const dayKeys=Object.keys(byDay).sort().reverse();
+if(!dayKeys.length){daily.innerHTML='<div class="empty">Nog geen registraties in deze maand.</div>'}
+else dayKeys.forEach(day=>{const row=document.createElement('div');row.className='entry';const main=document.createElement('div');main.className='entry-main';const strong=document.createElement('strong');strong.textContent=new Date(day+'T12:00:00').toLocaleDateString('nl-NL',{weekday:'short',day:'2-digit',month:'long'});const small=document.createElement('small');small.textContent=byDay[day]+' registraties';main.append(strong,small);row.append(main);daily.append(row)});
+const years=[...new Set([...entries.map(x=>new Date(x.datetime).getFullYear()),new Date().getFullYear()])].sort((a,b)=>b-a);const sel=$('yearSelect');const old=String(shownYear);sel.replaceChildren();years.forEach(yr=>{const o=document.createElement('option');o.value=yr;o.textContent=yr;sel.append(o)});if(!years.includes(shownYear))shownYear=years[0];sel.value=String(shownYear);const yl=entries.filter(x=>new Date(x.datetime).getFullYear()===shownYear);renderBars($('yearStats'),yl)}
+function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function backup(){download('hoofdpijn-tracker-reservekopie-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({app:'Hoofdpijn Tracker',version:1,created:new Date().toISOString(),entries},null,2),'application/json')}
+function csv(){const rows=[['Datum','Tijd','Ernst'],...sorted().map(x=>[datePart(x.datetime),timePart(x.datetime),names[x.severity]])];const out='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');download('hoofdpijn-tracker.csv',out,'text/csv;charset=utf-8')}
+function restore(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);const arr=Array.isArray(data)?data:data.entries;if(!Array.isArray(arr)||!arr.every(valid))throw Error();if(!confirm('De huidige gegevens vervangen door '+arr.length+' registraties uit deze reservekopie?'))return;entries=arr;save();refresh();alert('Reservekopie teruggezet.')}catch(e){alert('Dit bestand lijkt geen geldige reservekopie van Hoofdpijn Tracker te zijn.')}};reader.readAsText(file)}
+document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>add(b.dataset.add)));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.go)));
+$('saveEdit').addEventListener('click',editSave);$('cancelEdit').addEventListener('click',closeEdit);$('deleteEntry').addEventListener('click',deleteOne);
+$('filterFrom').addEventListener('change',renderLog);$('filterTo').addEventListener('change',renderLog);$('clearFilters').addEventListener('click',()=>{$('filterFrom').value='';$('filterTo').value='';renderLog()});
+$('prevMonth').addEventListener('click',()=>{shownMonth.setMonth(shownMonth.getMonth()-1);renderStats()});$('nextMonth').addEventListener('click',()=>{shownMonth.setMonth(shownMonth.getMonth()+1);renderStats()});$('yearSelect').addEventListener('change',e=>{shownYear=Number(e.target.value);renderStats()});
+$('backupJson').addEventListener('click',backup);$('exportCsv').addEventListener('click',csv);$('printPdf').addEventListener('click',()=>{showTab('log');window.print()});
+$('restoreFile').addEventListener('change',e=>{if(e.target.files[0])restore(e.target.files[0]);e.target.value=''});
+$('deleteAll').addEventListener('click',()=>{if(confirm('Weet je zeker dat je ALLE registraties wilt verwijderen? Maak eerst een reservekopie als je ze wilt bewaren.')){entries=[];save();refresh()}});
+load();refresh();
+})();
+</script>
+</body>
+</html>
